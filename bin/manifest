@@ -1,0 +1,20 @@
+#!/usr/bin/env node
+import { spawn } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { realpathSync } from "node:fs";
+
+// Resolve package root even when the bin is symlinked via `npm link`.
+const self = realpathSync(fileURLToPath(import.meta.url));
+const root = path.dirname(path.dirname(self));
+const tsxBin = path.join(root, "node_modules", ".bin", "tsx");
+const entry = path.join(root, "src", "index.ts");
+
+const child = spawn(tsxBin, [entry, ...process.argv.slice(2)], {
+  stdio: "inherit",
+});
+child.on("error", (err) => {
+  console.error(err);
+  process.exit(1);
+});
+child.on("exit", (code) => process.exit(code ?? 0));

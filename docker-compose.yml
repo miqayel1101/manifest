@@ -1,0 +1,28 @@
+services:
+  manifest:
+    build: .
+    image: manifest:local
+    container_name: manifest
+    # Keep stdin/tty alive so `docker compose exec -it` behaves like a normal shell.
+    tty: true
+    stdin_open: true
+    environment:
+      TERM: xterm-256color
+      # `env_file` below loads GITLAB_TOKEN etc. from the host .env.
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      # Persist Claude CLI login across container restarts. Run `claude login`
+      # once (on host OR inside the container) and the token is reused forever.
+      # Inside the container everything runs as the `node` user (HOME=/home/node),
+      # so we mount into /home/node/... — NOT /root/... — so the Claude CLI
+      # finds its config under $HOME.
+      - ${HOME}/.claude:/home/node/.claude
+      # Persist Atlassian MCP OAuth tokens (managed by `npx mcp-remote`).
+      - ${HOME}/.mcp-auth:/home/node/.mcp-auth
+      # Persist manifest's own state: audit log, in-flight markers, Telegram
+      # registration, MCP config, per-run logs.
+      - ${HOME}/.manifest:/home/node/.manifest
+    working_dir: /app
+    command: ["tail", "-f", "/dev/null"]
